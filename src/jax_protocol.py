@@ -75,10 +75,11 @@ class Protocol:
     def get_l_idx(self, ls):
         return jnp.searchsorted(self.ls, ls)
 
-def parse_intervals(match, min_group=1, max_group=2):
+def parse_intervals(match, min_group=1, max_group=2, dt_group=4):
     min_interval = 60 * int(match.group(min_group))
     max_interval = 60 * int(match.group(max_group))
-    intervals = jnp.arange(min_interval, max_interval + 1, 60)  
+    dt = 60 * int(match.group(dt_group))
+    intervals = jnp.arange(min_interval, max_interval + 1, dt)  
     return intervals
 
 
@@ -103,9 +104,10 @@ def create_protocol_from_intervals(
 
 
 def create_named_protocol(protocol_type) -> Protocol:
-    exp_protocol_match = re.fullmatch(r"([0-9]+)\-([0-9]+)exp([0-9]+)", protocol_type)
-    gamma_protocol_match = re.fullmatch(r"([0-9]+)\-([0-9]+)gamma([0-9]+)x([0-9]+)", protocol_type)
-    uniform_protocol_match = re.fullmatch(r"([0-9]+)\-([0-9]+)uniform", protocol_type)
+
+    exp_protocol_match = re.fullmatch(r"([0-9]+)\-([0-9]+)exp([0-9\.]+)dt([0-9]+)", protocol_type)
+    gamma_protocol_match = re.fullmatch(r"([0-9]+)\-([0-9]+)gamma([0-9\.]+)x([0-9\.]+)dt([0-9]+)", protocol_type)
+    uniform_protocol_match = re.fullmatch(r"([0-9]+)\-([0-9]+)uniform\-dt([0-9]+)", protocol_type)
     if exp_protocol_match is not None:
         intervals = parse_intervals(exp_protocol_match)
         alpha = -first_zero_to_decimal(exp_protocol_match.group(3))
@@ -115,7 +117,7 @@ def create_named_protocol(protocol_type) -> Protocol:
             name=protocol_type,
         )
     elif gamma_protocol_match is not None:
-        intervals = parse_intervals(gamma_protocol_match)
+        intervals = parse_intervals(gamma_protocol_match, dt_group=5)
         n = first_zero_to_decimal(gamma_protocol_match.group(3))
         scale = first_zero_to_decimal(gamma_protocol_match.group(4))
         return gamma_protocol(
@@ -125,7 +127,7 @@ def create_named_protocol(protocol_type) -> Protocol:
             name=protocol_type,
         )
     elif uniform_protocol_match is not None:
-        intervals = parse_intervals(uniform_protocol_match)
+        intervals = parse_intervals(uniform_protocol_match, dt_group=3)
         return uniform_protocol(
             intervals=intervals,
             name=protocol_type,

@@ -28,16 +28,17 @@ include: "generic/_core_rules.smk"
 
 # RULES
 
+SELECTED_SET_TYPES = ['protocol']
+
 rule all:
     input:
         expand(
-            'plot_predictions/combined/per_experiment/{experiment}/{plot_type}_{dataset_id}_{model_id}_{train_id}_{test_id}.png',
+            'plot_predictions/combined/per_set_type/{set_type}/{plot_type}_{dataset_id}_{model_id}_{train_id}_{test_id}.png',
             plot_type=[
                 'predictions-by-ly-mean',
                 'predictions-by-ly-hist',
-                'mi-by-time-mean',
             ],
-            experiment=WELLS_SELECTED['experiment'].unique(),
+            set_type=SELECTED_SET_TYPES,
             dataset_id=DATASET_IDS,
             model_id=MODEL_IDS,
             train_id=TRAIN_IDS,

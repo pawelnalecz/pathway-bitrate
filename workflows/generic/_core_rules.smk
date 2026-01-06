@@ -92,16 +92,38 @@ def inputs_train_protocol(wildcards) -> str:
     train_ids = wildcards.train_id.split('+')
     train_id = train_ids[-1]
     train_config = TRAIN_CONFIGS[train_id]
+    if train_config['protocol_id'] == '_metadata':
+        well_ids = SET_ID_TO_WELL_IDS[wildcards.set_id]
+        protocol_ids = [DATA_MANAGER.get_experiment_info(DATA_MANAGER.get_experiment(well_id))['protocol'] for well_id in well_ids]
+        protocol_id = protocol_ids[0]
+        assert all(protocol == protocol_id for protocol in protocol_ids), f"All protocols must be identical, but {protocol_ids} found"
+        return f'cache/protocols/{protocol_id}.yaml'
     return f"cache/protocols/{train_config['protocol_id']}.yaml"
 
 
 def inputs_test_protocol(wildcards) -> str:
     test_config = TEST_CONFIGS[wildcards.test_id]
     if test_config['protocol_id'] == '_trained':
-        well_id = wildcards.well_or_set_id if hasattr(wildcards, 'per') else wildcards.well_id
-        train_ids = wildcards.train_id.split('+')
-        trainset_id = train_ids_to_set_id(well_id, train_ids)
+        if hasattr(wildcards, 'per') and wildcards.per == 'per_set':
+            well_ids = SET_ID_TO_WELL_IDS[wildcards.well_or_set_id]
+            trainset_ids = train_ids_to_set_id(well_id, wildcards.train_id.split('+'))
+            train_set_id = trainset_ids[0]
+            assert all(trainset == train_set_id for trainset in trainset_ids), f"All trainset_ids must be identical, but {trainset_ids} found"
+        else:
+            well_id = wildcards.well_or_set_id if hasattr(wildcards, 'per') else wildcards.well_id
+            train_ids = wildcards.train_id.split('+')
+            trainset_id = train_ids_to_set_id(well_id, train_ids)
         return f'cache/train/{trainset_id}/protocol_{{dataset_id}}_{{model_id}}_{{train_id}}.yaml'
+    if test_config['protocol_id'] == '_metadata':
+        if hasattr(wildcards, 'per') and wildcards.per == 'per_set':
+            well_ids = SET_ID_TO_WELL_IDS[wildcards.well_or_set_id]
+            protocol_ids = [DATA_MANAGER.get_experiment_info(DATA_MANAGER.get_experiment(well_id))['protocol'] for well_id in well_ids]
+            protocol_id = protocol_ids[0]
+            assert all(protocol == protocol_id for protocol in protocol_ids), f"All protocols must be identical, but {protocol_ids} found"
+        else:
+            well_id = wildcards.well_or_set_id if hasattr(wildcards, 'per') else wildcards.well_id
+            protocol_id = DATA_MANAGER.get_experiment_info(DATA_MANAGER.get_experiment(well_id))['protocol']
+        return f'cache/protocols/{protocol_id}.yaml'
     return f"cache/protocols/{test_config['protocol_id']}.yaml"
 
 
@@ -367,6 +389,7 @@ rule predictions:
         test_config = TEST_CONFIGS[wildcards.test_id]
         reweight = test_config['reweight']
         quality = test_config['test_quality']
+        use_prior = test_config['use_prior'] if 'use_prior' in test_config.keys() else True
 
         transmitting_test_id = test_config['transmitting_test_id'] if quality == 'transmitting' else None
         tracks_mi_path = input.tracks_mi if quality == 'transmitting' else None
@@ -383,7 +406,7 @@ rule predictions:
         protocol = jax_protocol.Protocol(path=input.protocol)
         model = jax_nn.NnModel(path=input.model)
 
-        predictions = jax_evaluation.evaluate_on_full_dataset(model, dataloader, protocol, reweight=reweight)
+        predictions = jax_evaluation.evaluate_on_full_dataset(model, dataloader, protocol, reweight=reweight, use_prior=use_prior)
         predictions.to_csv(str(output), index=False)
 
 

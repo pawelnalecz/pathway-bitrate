@@ -148,6 +148,7 @@ class NnModel:
         optimize_protocol=False,
         protocol_d2_L1_penalty=0.,
         protocol_d2_L2_penalty=0.,
+        use_prior=True,
         log_every=10,
         verbose=False,
         seed=0,
@@ -174,6 +175,7 @@ class NnModel:
             protocol_d2_L1_penalty=protocol_d2_L1_penalty,
             protocol_d2_L2_penalty=protocol_d2_L2_penalty,
             interval_logprobs_mask=jnp.isfinite(protocol.interval_logprobs),
+            use_prior=use_prior,
         )
 
         mlp = self.mlp
@@ -275,12 +277,13 @@ class NnModel:
         protocol_d2_L1_penalty,
         protocol_d2_L2_penalty,
         interval_logprobs_mask,
+        use_prior,
         jit=True,
     ):
         interval_logprobs_mask = np.array(interval_logprobs_mask)
 
         def loss_fn(mlp, interval_logprobs, batch):
-            minus_cmi = -_compute_cross_mutual_information_per_slot(mlp, interval_logprobs, batch)
+            minus_cmi = -_compute_cross_mutual_information_per_slot(mlp, interval_logprobs, batch, use_prior)
             interval_logprobs_optimized = interval_logprobs[interval_logprobs_mask]
             loss_d2_L1 = protocol_d2_L1_penalty * jnp.abs(jnp.diff(interval_logprobs_optimized, n=2)).mean()
             loss_d2_L2 = protocol_d2_L2_penalty * jnp.square(jnp.diff(interval_logprobs_optimized, n=2)).mean()
@@ -413,11 +416,11 @@ def _compute_posterior_logits(mlp, interval_logprobs, batch):
     return batch_posterior_logits
 
 
-def _compute_cross_mutual_information_per_slot(mlp, interval_logprobs, batch):
+def _compute_cross_mutual_information_per_slot(mlp, interval_logprobs, batch, use_prior):
     # compute prior/posterior predictions
     batch_prior_logits = _compute_prior_logits(interval_logprobs, batch)
     batch_update_logits = _compute_update_logits(mlp, batch)
-    batch_posterior_logits = batch_update_logits + batch_prior_logits
+    batch_posterior_logits = batch_update_logits + batch_prior_logits * use_prior
 
     # compute importance weights
     li_logprobs = jax_protocol.li_joint_log_probabilities(interval_logprobs)

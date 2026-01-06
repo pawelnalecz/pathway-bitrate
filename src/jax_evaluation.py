@@ -15,6 +15,7 @@ def evaluate_on_full_dataset(
     protocol: Protocol,
     extra_cols=['track_id', 'time_in_seconds'],
     reweight=False,  # TODO(frdrc): currently unused
+    use_prior=True,
 ):
     if reweight:
         batch = dataloader.get_full_batch_for_protocol(protocol, extra_cols=extra_cols)
@@ -23,11 +24,11 @@ def evaluate_on_full_dataset(
 
     # check that batch and protocol L indexes match
     assert batch['dt'] == protocol.dt
-    assert batch['l_idxs'].max() < len(protocol.ls)
+    assert batch['l_idxs'].max() < len(protocol.ls), f"{batch['l_idxs'].max()=} must be smaller than {len(protocol.ls)=}"
         
     batch_update_logits = model.compute_update_logits(batch)
     batch_prior_logits = model.compute_prior_logits(protocol, batch)
-    batch_posterior_logits = batch_update_logits + batch_prior_logits
+    batch_posterior_logits = batch_update_logits + batch_prior_logits * use_prior
     
     predictions = pd.DataFrame({
         'L': protocol.ls[batch['l_idxs']],
