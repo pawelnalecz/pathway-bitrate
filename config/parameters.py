@@ -5,13 +5,13 @@ RESPONSIVENESS_DELAY = 7
 
 # Tracks quality 
 # q0: tracks longer than the following threshold
-TRACK_LENGTH_THR = 3 * 60
+TRACK_LENGTH_THR = 30#3 * 60
 # q3: tracks in q2 with responsiveness above the following threshold
 RESPONSIVENESS_THR = np.log(1.03)
 
 # Imputation
-KEEP_START = 10
-KEEP_END = 10
+KEEP_START = 1
+KEEP_END = 1
 
 # the following values are defaults and can be overriden for each experiment separately in metadata.yaml
 DEFAULT_METADATA = {

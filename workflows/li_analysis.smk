@@ -32,12 +32,12 @@ workdir: OUTPUT_PATH
 
 # CONFIGS
 
-TRAIN_IDS = ['main-q0', 'main-q0+opt-5-90protocol-L1']
-TEST_IDS = ['q1', 'q1-reweight-optprotocol']
+# TRAIN_IDS = ['main-q0', 'main-q0+opt-5-90protocol-L1']
+# TEST_IDS = ['q1', 'q1-reweight-optprotocol']
 
 TEST_SET_TYPES = [
     'main',
-    'main+cell+inh',
+    # 'main+cell+inh',
 ]
 
 PLOTS = [

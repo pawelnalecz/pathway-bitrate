@@ -19,7 +19,7 @@ workdir: OUTPUT_PATH
 
 # CONFIGS
 
-dataset_id = 'ls+cell+inhs'
+dataset_id = 'cell+inhs'
 model_id = 'nn'
 train_id = 'main-q0+opt-5-90protocol-L2-003-q1tr'
 # test_id = 'q1-reweight-optprotocol'

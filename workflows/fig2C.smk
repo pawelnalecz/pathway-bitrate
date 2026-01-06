@@ -20,8 +20,8 @@ workdir: OUTPUT_PATH
 
 # CONFIGS
 
-TRAIN_IDS = ['main-q0']
-TEST_IDS = ['q1']
+TRAIN_IDS = ['bern-q0']#['maincellinh-q0']
+TEST_IDS = ['q0-metadata']
 
 
 # INCLUDE CORE RULES
