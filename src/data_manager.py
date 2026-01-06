@@ -174,6 +174,7 @@ class DataManager:
 
     def set_type_to_well_ids(self, well_id, set_type):
         well_info = self.wells.loc[well_id]
+        experiment_info = self.get_experiment_info(self.get_experiment(well_id))
 
         if set_type.endswith('-self'):
             set_type = set_type[:-len('-self')]
@@ -182,6 +183,52 @@ class DataManager:
             no_self = False
 
         match set_type:
+            case 'bern':
+                set_id = 'bern'
+                wells_selected = (
+                    self.wells[
+                        self.wells['collection'].isin(['binary', 'exp', 'gap'])
+                    ]
+                )
+            
+            case 'bern-binary':
+                set_id = 'bern-binary'
+                wells_selected = (
+                    self.wells[
+                        self.wells['collection'].isin(['exp', 'gap'])
+                    ]
+                )
+            case 'protocol':
+                collection = well_info['collection']
+
+                set_id = (
+                    f"{collection}-period{experiment_info['dt']}" if collection == 'binary' else 
+                    f"{collection}-min{experiment_info['min_gap']}-mean{experiment_info['mean_interval']:.0f}" if collection in ('exp', 'gap') else
+                    collection
+                )
+                if collection == 'binary':
+                    wells_selected = (
+                        self.wells[
+                            (self.wells['collection'] == collection)
+                            & (self.wells.join(self.experiments, on='experiment', rsuffix='_')['dt'] == experiment_info['dt'])
+                        ]
+                    )
+                elif collection in ('exp', 'gap'):
+                    wells_selected = (
+                        self.wells[
+                            (self.wells['collection'] == collection)
+                            & (self.wells.join(self.experiments, on='experiment', rsuffix='_')['min_gap'] == experiment_info['min_gap'])
+                            & (self.wells.join(self.experiments, on='experiment', rsuffix='_')['mean_interval'] == experiment_info['mean_interval'])
+                        ]
+                    )
+                else:
+                    wells_selected = (
+                        self.wells[
+                            (self.wells['collection'] == collection)
+                        ]
+                    )
+
+            
             case 'main':
                 set_id = 'main'
                 wells_selected = (

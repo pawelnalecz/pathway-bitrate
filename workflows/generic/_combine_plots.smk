@@ -99,6 +99,17 @@ def get_testset_table_by_set_type(set_type):
                 [None,             'main+BEAS2B+cycl'    ],
                 [None,             'main+BEAS2B+tramcycl'],
             ]
+        
+        case 'protocol':
+            return [
+                ['binary-period3' , 'exp-min3-mean20', 'gap-min11-mean6'],
+                ['binary-period5' , 'exp-min3-mean25', 'gap-min16-mean8'],
+                ['binary-period7' , 'exp-min3-mean30', 'gap-min21-mean10'],
+                ['binary-period10', 'exp-min3-mean35', 'gap-min26-mean11'],
+                ['binary-period15', 'exp-min3-mean40', 'gap-min31-mean13'],
+                ['binary-period20', 'exp-min3-mean50', None],
+                ['binary-period30', None,              None],
+            ]
 
         case _:
             assert False, F"No rule to combine plots for set type {set_type}!"

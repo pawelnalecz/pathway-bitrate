@@ -8,6 +8,30 @@ sys.path.append(str(Path('.').resolve()))
 
 # '_' is a special character in the pipeline, do not use it in config names
 DATASET_CONFIGS = {
+
+    'inhs': dict(
+        r_ts=[60, 120, 180, 240, 300, 360],
+        extra_cols=[
+            'X_cell_line',
+            'X_criz',
+            'X_tram',
+            'X_cycl',
+        ],
+        add_log_l=False,
+    ),
+    'cell+inhs': dict(
+        r_ts=[60, 120, 180, 240, 300, 360],
+        extra_cols=[
+            'X_ratio_std',
+            'X_cell_line',
+            'X_criz',
+            'X_tram',
+            'X_cycl',
+        ],
+        add_log_l=False,
+    ),
+
+
     'ls+cell+inhs': dict(
         r_ts=[60, 120, 180, 240, 300, 360],
         extra_cols=[
@@ -82,11 +106,26 @@ MODEL_CONFIGS = {
 # '_' is a special character in the pipeline, do not use it in config names
 # Adidionally, '+' is a special symbol in TRAIN_CONFIGS to mark sequential training with different configs; do not use it in config names
 TRAIN_CONFIGS = {
+    'bern-q0': dict(set_type='bern', train_quality=0, train_steps=10_000, batch_size=10_000, protocol_id='long_experimental'),
+    'bern-q1': dict(set_type='bern', train_quality=1, train_steps=10_000, batch_size=10_000, protocol_id='long_experimental'),
+
+    'bern-q0-gamma': dict(set_type='bern', train_quality=0, train_steps=10_000, batch_size=10_000, protocol_id='3-45gamma4x5dt1'),
+    'bern-q1-gamma': dict(set_type='bern', train_quality=1, train_steps=10_000, batch_size=10_000, protocol_id='3-45gamma4x5dt1'),
+
+    'protocol-q0': dict(set_type='protocol', train_quality=0, train_steps=10_000, batch_size=10_000, protocol_id='_metadata'),
+    'protocol-q1': dict(set_type='protocol', train_quality=1, train_steps=10_000, batch_size=10_000, protocol_id='_metadata'),
+    
     'main-q0': dict(set_type='main', train_quality=0, train_steps=10_000, batch_size=10_000, protocol_id='long_experimental'),
     'main-q1': dict(set_type='main', train_quality=1, train_steps=10_000, batch_size=10_000, protocol_id='long_experimental'),
     
+    'main-q0-no-prior': dict(set_type='main', train_quality=0, train_steps=10_000, batch_size=10_000, protocol_id='long_experimental', use_prior=False),
+    'main-q1-no-prior': dict(set_type='main', train_quality=1, train_steps=10_000, batch_size=10_000, protocol_id='long_experimental', use_prior=False),
+
     'maincellinh-q0': dict(set_type='main+cell+inh', train_quality=0, train_steps=10_000, batch_size=10_000, protocol_id='long_experimental'),
     'maincellinh-q1': dict(set_type='main+cell+inh', train_quality=1, train_steps=10_000, batch_size=10_000, protocol_id='long_experimental'),
+    
+    'expinh-self-q0': dict(set_type='exp+inh-self', train_quality=0, train_steps=10_000, batch_size=10_000, protocol_id='long_experimental'),
+    'expinh-self-q1': dict(set_type='exp+inh-self', train_quality=1, train_steps=10_000, batch_size=10_000, protocol_id='long_experimental'),
     
     'main-self-q0': dict(set_type='main-self', train_quality=0, train_steps=10_000, batch_size=10_000, protocol_id='long_experimental'),
     'main-self-q1': dict(set_type='main-self', train_quality=1, train_steps=10_000, batch_size=10_000, protocol_id='long_experimental'),
@@ -122,6 +161,13 @@ TEST_CONFIGS = {
     'q1': dict(test_quality=1, protocol_id='long_experimental', reweight=False), 
     'q2': dict(test_quality=2, protocol_id='long_experimental', reweight=False), 
     'q1tr': dict(test_quality='transmitting', transmitting_train_id='main-q0', transmitting_test_id='q1', protocol_id='long_experimental', reweight=False), 
+
+    'q1-no-prior': dict(test_quality=1, protocol_id='long_experimental', reweight=False, use_prior=False), 
+
+
+    'q0-metadata': dict(test_quality=0, protocol_id='_metadata', reweight=True), 
+    'q1-metadata': dict(test_quality=1, protocol_id='_metadata', reweight=True), 
+
     'q0-reweight': dict(test_quality=0, protocol_id='long_experimental', reweight=True), 
     'q1-reweight': dict(test_quality=1, protocol_id='long_experimental', reweight=True), 
     'q0-reweight-optprotocol': dict(test_quality=0, protocol_id='_trained', reweight=True), 

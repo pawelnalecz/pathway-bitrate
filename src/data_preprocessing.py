@@ -3,6 +3,8 @@ from typing import Optional
 import pandas as pd
 import numpy as np
 
+from warnings import warn
+
 from config import parameters
 from src.stat_utils import normalize_with_mean_and_std
 from src.internal_abbreviations import has_exactly_inhibitors
@@ -20,7 +22,6 @@ def preprocess_tracks(
     background_clip=0.03,
     #smoothing_wins=range(1, 10),
 ):
-
     receptor_channel  = experiment_info['receptor_channel']
     reporter_channel  = experiment_info['reporter_channel']
 
@@ -31,7 +32,8 @@ def preprocess_tracks(
     if remove_short_tracks: 
         tracks = _remove_short_tracks(tracks, valid_pulses)
 
-    tracks[f'img_{receptor_channel}_background'] = tracks[f'img_{receptor_channel}_background'].replace(0, np.nan)
+
+    # tracks[f'img_{receptor_channel}_background'] = tracks[f'img_{receptor_channel}_background'].replace(0, np.nan)
     tracks[f'nuc_{receptor_channel}_intensity_mean'] = tracks[f'nuc_{receptor_channel}_intensity_mean'].replace(0, np.nan)
 
     use_manual_receptor = f'{receptor_channel}_background' in experiment_info and not np.isnan(experiment_info[f'{receptor_channel}_background'])
@@ -42,7 +44,7 @@ def preprocess_tracks(
     if use_manual_reporter:
         print(f'Using manually adjusted {reporter_channel}_background')
 
-    receptor_background = experiment_info[f'{receptor_channel}_background'] if use_manual_receptor else tracks[f'img_{receptor_channel}_background']
+    receptor_background = experiment_info[f'{receptor_channel}_background'] if use_manual_receptor else tracks[f'img_{receptor_channel}_background'].replace(0, np.nan)
     reporter_background = experiment_info[f'{reporter_channel}_background'] if use_manual_reporter else tracks[f'img_{reporter_channel}_background']
 
     tracks['receptor_background'] = receptor_background
@@ -167,7 +169,7 @@ def create_tracks_info(tracks: pd.DataFrame, pulses: pd.DataFrame, well_info, ex
     tracks_info['X_cell_line'] = is_ste1
 
     for inh in ['crizotinib', 'trametinib', 'cyclosporin']:
-        tracks_info[f'X_{inh[:4]}'] = well_info[f"inh_{inh}"] #np.nan_to_num(well_info.get(inhibitor_name, default=np.nan), 0.)
+        tracks_info[f'X_{inh[:4]}'] = well_info[f"inh_{inh}"] if f"inh_{inh}" in well_info else warn(f"Inhibitor '{inh}' not found in data") or 0
 
     tracks_info['X_cond_STE1_0uM']  = is_ste1 and has_exactly_inhibitors(well_info, [])
     tracks_info['X_cond_STE1_03uM'] = is_ste1 and has_exactly_inhibitors(well_info, 'crizotinib', .3)
@@ -319,13 +321,13 @@ def _remove_short_tracks(data, valid_pulses, thr_in_min=parameters.TRACK_LENGTH_
     track_lens = data.groupby('track_id').size()
     track_start = data.reset_index('time_in_seconds').groupby('track_id')['time_in_seconds'].min()
     track_end = data.reset_index('time_in_seconds').groupby('track_id')['time_in_seconds'].max()
-    print(f"Removing {(track_lens < thr_in_min).sum()} tracks shorter than {thr_in_min} timepoints.")
-    
-    tracks_nice = track_lens[
+    is_track_nice = (
         (track_lens >= thr_in_min) 
         & (track_end >= earliest_track_end)
         & (track_start <= latest_track_start)
-        ].index
+    )
+    print(f"Removing {is_track_nice.sum()} tracks shorter than {thr_in_min} timepoints.")
+    tracks_nice = track_lens[is_track_nice].index
 
     if len(tracks_nice) < len(data.index.get_level_values('track_id').unique()):
         data = data.loc[tracks_nice]
